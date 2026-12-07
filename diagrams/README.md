@@ -10,7 +10,7 @@ This folder contains UML diagrams for the Voice Automation Hub project in PlantU
 4. **Use_Case_Diagram.puml** - User use cases and interactions
 5. **Architecture_Diagram.puml** - Interpreter with Shared Repository architecture
 
-> `Architecture Diagram.png` was exported from the old version and is out of date. Re-export it from `Architecture_Diagram.puml`.
+> Render any `.puml` file at plantuml.com or with the VS Code PlantUML extension.
 
 ## 🚀 How to Open Diagrams
 

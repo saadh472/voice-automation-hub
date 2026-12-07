@@ -1,5 +1,7 @@
 # 🎤 Voice Automation Hub
 
+[![Quality](https://github.com/saadh472/voice-automation-hub/actions/workflows/quality.yml/badge.svg)](https://github.com/saadh472/voice-automation-hub/actions/workflows/quality.yml) ![Java 17](https://img.shields.io/badge/Java-17-orange) ![Spring Boot 3.2](https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F) ![React 18](https://img.shields.io/badge/React-18-61DAFB) ![License: MIT](https://img.shields.io/badge/License-MIT-blue)
+
 **Case Study 5: Voice-Controlled Automation Hub**
 
 Control a simulated smart home in plain English, by voice or text:
@@ -129,4 +131,4 @@ cd frontend; npm run typecheck    # strict TypeScript
   Chrome's speech recognition needs an internet connection.
 
 ---
-Educational project for the Software Design and Architecture course.
+Built for the Software Design and Architecture course. Released under the [MIT License](LICENSE).

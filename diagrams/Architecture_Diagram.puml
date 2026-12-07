@@ -1,0 +1,49 @@
+@startuml Architecture_Diagram
+!theme plain
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam componentStyle rectangle
+
+title Voice Automation Hub - Architecture: Interpreter with Shared Repository
+
+rectangle "Client" #E8F8E8 {
+  component "React UI\n(voice, text, devices, history)" as UI
+}
+
+rectangle "API layer" #FFF8DC {
+  component "REST controllers" as API
+}
+
+rectangle "Interpreter pipeline (independent knowledge sources)" #FDECEA {
+  component "1. Parser\nsentence -> expression tree" as Parser
+  component "2. Interpreter\ntree -> DeviceCommands\n(Interpreter + Composite)" as Interp
+  component "3. Executor\nDeviceCommands -> device state\n(Visitor)" as Exec
+}
+
+rectangle "Shared Repository" #E8F0FB {
+  database "Devices &\nlive state" as Devices
+  database "Scenes" as Scenes
+  database "Command history\n= conversation context" as History
+}
+
+UI --> API : JSON over HTTP
+API --> Parser
+Parser --> Interp
+Interp --> Exec
+
+Parser ..> Devices : read names / rooms
+Parser ..> Scenes : read triggers
+Parser ..> History : read "it" / "the light"
+Interp ..> Devices : read + validate
+Exec ..> Devices : write state
+Exec ..> History : write results
+API ..> Devices : read state
+API ..> History : read
+
+note right of History
+  The stages never share state directly.
+  Context, such as which device "it" means,
+  flows only through the repository.
+  That is the Shared Repository style.
+end note
+@enduml

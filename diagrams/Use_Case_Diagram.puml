@@ -1,0 +1,46 @@
+@startuml Use_Case_Diagram
+!theme plain
+skinparam shadowing false
+left to right direction
+
+title Voice Automation Hub - Use Cases (v2)
+
+actor "Home user" as User
+actor "Browser speech\nrecognition" as Speech <<system>>
+
+rectangle "Voice Automation Hub" {
+  usecase "Give voice command" as UC1
+  usecase "Type text command" as UC2
+  usecase "Interpret natural language" as UC3
+  usecase "Control one device" as UC4
+  usecase "Control several devices\n(\"kitchen light and fan\",\n\"all lights\")" as UC5
+  usecase "Run a scene\n(good night, movie mode, ...)" as UC6
+  usecase "Resolve from context\n(\"turn it off\")" as UC7
+  usecase "Explain invalid command\n(\"the fan can't dim\")" as UC8
+  usecase "Offer alternatives\n(\"did you mean...\")" as UC9
+  usecase "Toggle device from dashboard" as UC10
+  usecase "View device states" as UC11
+  usecase "View command history" as UC12
+  usecase "Get help / small talk" as UC13
+}
+
+User --> UC1
+User --> UC2
+User --> UC10
+User --> UC11
+User --> UC12
+UC1 --> Speech
+
+UC1 ..> UC3 : <<include>>
+UC2 ..> UC3 : <<include>>
+UC3 ..> UC4 : <<include>>
+UC5 ..> UC3 : <<extend>>
+UC6 ..> UC3 : <<extend>>
+UC7 ..> UC3 : <<extend>>
+UC8 ..> UC3 : <<extend>>
+UC9 ..> UC3 : <<extend>>
+UC13 ..> UC3 : <<extend>>
+UC5 ..> UC4 : <<include>>
+UC6 ..> UC4 : <<include>>
+UC10 ..> UC4 : <<include>>
+@enduml

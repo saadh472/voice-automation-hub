@@ -1,0 +1,75 @@
+@startuml Component_Diagram
+!theme plain
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 8
+
+title Voice Automation Hub - Component Diagram (v2)
+
+package "Frontend (React + TypeScript, Vite :3000)" {
+  [App.tsx] as App
+  [VoicePanel] as Voice
+  [TextPanel] as Text
+  [DevicesPanel] as Devices
+  [HistoryPanel] as History
+  [useSpeechRecognition] as Speech
+  [api.ts] as Api
+  App --> Voice
+  App --> Text
+  App --> Devices
+  App --> History
+  Voice --> Speech
+  App --> Api
+}
+
+cloud "Web Speech API\n(browser)" as WSA
+Speech --> WSA
+
+node "Vite dev proxy\n/api -> :8080" as Proxy
+Api --> Proxy : HTTP/JSON
+
+package "Backend (Spring Boot 3, Java 17, :8080)" {
+  package "controller" {
+    [CommandController\n/commands /interpret\n/execute /history] as CC
+    [HomeController\n/devices /scenes /health] as HC
+    [ApiExceptionHandler] as EH
+  }
+  package "service" {
+    [CommandService] as CS
+  }
+  package "interpreter + composite" {
+    [CommandParser] as CP
+    [Expression tree\nCommandExpression,\nDeviceCommandExpression,\nCompositeCommandExpression,\nSceneExpression] as Tree
+  }
+  package "visitor" {
+    [Validation / Execution /\nState visitors] as Vis
+  }
+  package "model" {
+    [Light, Thermostat,\nFan, DoorLock] as Dev
+  }
+  package "repository (Shared Repository)" {
+    database "DeviceRepository" as DR
+    database "SceneRepository" as SR
+    database "CommandHistoryRepository" as HR
+  }
+}
+
+Proxy --> CC
+Proxy --> HC
+CC --> CS
+CS --> CP : parse
+CP --> Tree : builds
+CS --> Tree : interpret
+CS --> Vis : execute
+Tree --> Vis : validate
+Vis --> Dev : visit
+CP --> DR
+CP --> SR
+CP --> HR : context
+CS --> DR
+CS --> HR : save
+HC --> DR
+HC --> SR
+CC --> HR
+DR --> Dev
+@enduml

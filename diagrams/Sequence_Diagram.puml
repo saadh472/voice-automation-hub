@@ -1,0 +1,86 @@
+@startuml Sequence_Diagram
+!theme plain
+skinparam sequenceArrowThickness 1.5
+skinparam roundcorner 8
+skinparam maxmessagesize 120
+skinparam shadowing false
+
+title Voice Automation Hub - "turn off the lights and lock the door"
+
+actor User as U
+participant "VoicePanel\n(useSpeechRecognition)" as F
+participant "CommandController" as C
+participant "CommandService" as S
+participant "CommandParser" as P
+participant "Expression tree\n(Composite)" as T
+participant "Device\n(Light, DoorLock)" as D
+participant "Visitors" as V
+database "Shared Repository\n(Device / Scene / History)" as R
+
+== 1. Speech to text (browser) ==
+U -> F : speaks
+F -> F : Web Speech API\ninterim + final transcript
+F -> C : POST /api/commands\n{"command": "turn off the lights and lock the door"}
+activate C
+C -> S : run(text)
+activate S
+
+== 2. Parse: build the abstract syntax tree ==
+S -> P : parse(text)
+activate P
+P -> R : SceneRepository.findByUtterance()  (no scene)
+P -> P : normalize, split clauses on "and"
+P -> P : clause 1: OFF + "lights"  => all lights
+P -> R : DeviceRepository.findByType(LIGHT)
+P -> P : clause 2: LOCK + "door"   => door lock
+P --> S : ParseResult(sequence[all lights[OFF x3], LOCK(door lock)])
+deactivate P
+
+== 3. Interpret the tree (Interpreter pattern) ==
+S -> T : interpret(context)
+activate T
+loop each leaf (Composite recursion)
+  T -> R : findByName(device)
+  T -> D : accept(CommandValidationVisitor)
+  D -> V : visit(Light | DoorLock)
+  V --> T : Optional.empty()  (valid)
+  T -> T : context.addCommand(DeviceCommand)
+end
+T --> S : 4 DeviceCommands, confidence
+deactivate T
+
+== 4. Execute (Visitor pattern) ==
+loop each DeviceCommand
+  S -> D : synchronized: accept(CommandValidationVisitor)
+  S -> D : accept(CommandExecutionVisitor)
+  D -> V : visit(Light)  => setOn(false)\nvisit(DoorLock) => setLocked(true)
+  V --> S : ExecutionResult
+  S -> R : DeviceRepository.snapshot(device)\n(DeviceStateVisitor)
+end
+S -> R : CommandHistoryRepository.save(raw, confidence, results)
+S --> C : CommandOutcome
+deactivate S
+C --> F : 200 {interpretation{commands, parseTree, confidence},\nexecution{results[state]}}
+deactivate C
+F -> U : result card + updated device cards
+
+== Context resolution: "turn it off" ==
+U -> F : "turn it off"
+F -> C : POST /api/commands
+C -> S : run
+S -> P : parse
+P -> R : CommandHistoryRepository.lastDeviceNames()
+note right of P : no device named or implied,\nso "it" = devices used last
+P --> S : OFF(kitchen light)
+
+== Error: "dim the fan" ==
+U -> F : "dim the fan"
+F -> C : POST /api/commands
+C -> S : run
+S -> T : interpret
+T -> D : accept(CommandValidationVisitor)
+D -> V : visit(Fan)
+V --> T : "The fan can't dim. It can: ..."
+T --> C : InterpretationException
+C --> F : 400 {"success": false, "error": "The fan can't dim..."}
+@enduml
